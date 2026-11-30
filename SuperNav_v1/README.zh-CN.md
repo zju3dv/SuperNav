@@ -6,7 +6,7 @@
 </h1>
 
 <p>
-  <a href="https://arxiv.org/abs/2610.12126v1"><img src="https://img.shields.io/badge/arXiv-2610.12126-b31b1b" alt="arXiv: 2610.12126"></a>
+  <a href="https://arxiv.org/abs/2610.12126"><img src="https://img.shields.io/badge/arXiv-2610.12126-b31b1b" alt="arXiv: 2610.12126"></a>
   <a href="https://huggingface.co/papers/2610.12126"><img src="https://img.shields.io/badge/Hugging_Face-Paper-FFD21E?logo=huggingface&amp;logoColor=FFD21E" alt="Hugging Face Paper"></a>
   <a href="https://zju3dv.github.io/SuperNav/"><img src="https://img.shields.io/badge/Project_Page-SuperNav-orange" alt="Project Page"></a>
   <a href="docs/release/assets/wechat.png">
@@ -415,7 +415,7 @@ CI 会构建 wheel，并在仅安装基础依赖的独立环境中检查 CLI、�
 ## 📄 引用
 
 如果 SuperNav 对你的研究有帮助，请引用我们的
-[论文](https://arxiv.org/abs/2610.12126v1)：
+[论文](https://arxiv.org/abs/2610.12126)：
 
 ```bibtex
 @misc{zhang2026supernav,
@@ -425,7 +425,7 @@ CI 会构建 wheel，并在仅安装基础依赖的独立环境中检查 CLI、�
   eprint={2610.12126},
   archivePrefix={arXiv},
   primaryClass={cs.RO},
-  url={https://arxiv.org/abs/2610.12126v1}
+  url={https://arxiv.org/abs/2610.12126}
 }
 ```
 

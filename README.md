@@ -73,7 +73,7 @@ ledger is disabled.
 
 <p>
   <a href="https://zju3dv.github.io/SuperNav/"><img src="https://img.shields.io/badge/Project-SuperNav-e34b4b" alt="Project page"></a>
-  <a href="https://arxiv.org/abs/2610.12126v1"><img src="https://img.shields.io/badge/Paper-arXiv%3A2610.12126-2f6feb" alt="SuperNav paper"></a>
+  <a href="https://arxiv.org/abs/2610.12126"><img src="https://img.shields.io/badge/Paper-arXiv%3A2610.12126-2f6feb" alt="SuperNav paper"></a>
   <a href="SuperNav_v1/README.md"><img src="https://img.shields.io/badge/Code-SuperNav-black?logo=github" alt="SuperNav code"></a>
   <a href="SuperNav_v1/docs/release/assets/wechat.png">
       <img src="https://img.shields.io/badge/微信-WeChat-green?logo=wechat&logoColor=green">
