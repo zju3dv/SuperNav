@@ -28,7 +28,7 @@
 </p>
 
 <p>
-  <sup>1</sup> Zhejiang University &nbsp;&nbsp; <sup>2</sup> Shenzhen University &nbsp;&nbsp; <sup>3</sup> Causa Robotics<br>
+  <sup>1</sup> Zhejiang University &nbsp;&nbsp; <sup>2</sup> Shenzhen University &nbsp;&nbsp; <sup>3</sup> Logic Origin<br>
   <sup>†</sup> 通讯作者
 </p>
 
