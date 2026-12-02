@@ -117,4 +117,4 @@ class _Session:
     cartographer_sequence: int = 0
     cartographer_last_timestamp_s: Optional[float] = None
     slam_area_caption_worker: Any = None
-    slam_area_caption_last_step: int = -1
+    slam_area_keyframe_translation_steps: int = 0

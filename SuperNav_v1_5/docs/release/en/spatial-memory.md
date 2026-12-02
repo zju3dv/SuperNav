@@ -97,6 +97,11 @@ agent must load all three cooperating native Skills: `memory-nodes`, `2d-slam`,
 and `spatial-memory-navigation`. The no-caption recipe changes only the caption
 service setting; it uses the same prompt, tools, and Skills.
 
+When captions are enabled, the bridge captures a keyframe after every second
+successful `move_forward` or `move_backward` simulator step. Each keyframe contains
+the front, right, back, and left RGB views. `HAB_SLAM_AREA_KEYFRAME_IMAGE_MAX_SIZE` controls the agent-image size and
+defaults to 256 pixels.
+
 <a id="run-with-the-service-stack"></a>
 
 ## 4. Run an experiment

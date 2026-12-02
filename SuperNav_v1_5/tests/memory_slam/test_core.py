@@ -265,6 +265,87 @@ def test_memory_slam_surround_scan_matches_source_capture_order(
     assert len(agent.set_states) == 4
 
 
+def test_caption_keyframe_cadence_uses_four_views_every_two_translations(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    class Worker:
+        def __init__(self) -> None:
+            self.keyframes: list[dict[str, object]] = []
+
+        def enqueue_keyframe(self, keyframe):
+            self.keyframes.append(keyframe)
+            return list(keyframe["job_ids"])
+
+    worker = Worker()
+    session = SimpleNamespace(
+        session_id="s1",
+        slam_area_caption_worker=worker,
+        slam_area_keyframe_translation_steps=0,
+        cartographer_sequence=2,
+        cartographer_stream=None,
+        step_count=2,
+        latest_visual_capture_seq=None,
+    )
+
+    class Runtime(HabitatMemorySlamMixin):
+        _logger = SimpleNamespace(warning=lambda *_args, **_kwargs: None)
+
+    runtime = Runtime()
+    panorama_payloads = []
+
+    def fake_panorama(_session_id, payload):
+        panorama_payloads.append(payload)
+        session.latest_visual_capture_seq = 9
+        return {
+            "images": [
+                {
+                    "image_ref": f"pano:s1:9:{direction}",
+                    "direction": direction,
+                    "heading_deg": heading,
+                    "path": str(tmp_path / f"{direction}.png"),
+                }
+                for direction, heading in (
+                    ("front", 0.0),
+                    ("right", 90.0),
+                    ("back", 180.0),
+                    ("left", -90.0),
+                )
+            ]
+        }
+
+    monkeypatch.setattr(runtime, "_get_panorama", fake_panorama, raising=False)
+    front_observation = {"color_sensor": np.zeros((2, 2, 3), dtype=np.uint8)}
+    for action, collided, sequence in (
+        ("turn_right", False, 0),
+        ("move_forward", True, 0),
+        ("move_forward", False, 1),
+        ("move_forward", False, 2),
+    ):
+        runtime._maybe_capture_slam_area_keyframe(
+            session,
+            action=action,
+            collided=collided,
+            output_dir=str(tmp_path),
+            cartographer_sequence=sequence,
+            observation=front_observation,
+        )
+
+    assert session.slam_area_keyframe_translation_steps == 2
+    assert len(worker.keyframes) == 1
+    assert len(panorama_payloads) == 1
+    assert panorama_payloads[0]["_front_observation"] is front_observation
+    keyframe = worker.keyframes[0]
+    assert keyframe["cartographer_sequence"] == 2
+    assert keyframe["translation_step_count"] == 2
+    assert [image["direction"] for image in keyframe["images"]] == [
+        "front", "right", "back", "left"
+    ]
+    assert keyframe["job_ids"] == [
+        f"{keyframe['keyframe_id']}:{direction}"
+        for direction in ("front", "right", "back", "left")
+    ]
+
+
 def test_spatial_memory_recipe_uses_release_terms_and_explicit_gpu() -> None:
     root = Path(__file__).resolve().parents[2]
     config = load_experiment_config(

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from supernav.backends.habitat.adapter import HabitatAdapter
 from supernav.backends.habitat.simulator import navigation_access, session_scene
@@ -83,6 +84,98 @@ def test_owned_motion_preserves_collision_path_and_audit_separation():
         "_audit_internal_authorized": True,
     })
     assert audit["result"]["agent_state"]["position"] == [0.0, 0.0, -0.25]
+
+
+def test_translation_burst_submits_each_step_and_captures_second_keyframe(
+    tmp_path, monkeypatch
+):
+    adapter, session = make_adapter()
+    session.simulator.calls = 10
+    submitted = []
+    keyframes = []
+    session.slam_area_caption_worker = SimpleNamespace(
+        enqueue_keyframe=lambda keyframe: keyframes.append(keyframe)
+    )
+
+    def submit(_session, observation, _dt, **kwargs):
+        submitted.append((observation, kwargs))
+        session.cartographer_sequence += 1
+
+    def panorama(_session_id, _payload):
+        session.latest_visual_capture_seq = 4
+        return {
+            "images": [
+                {
+                    "direction": direction,
+                    "heading_deg": heading,
+                    "path": str(tmp_path / f"{direction}.png"),
+                }
+                for direction, heading in (
+                    ("front", 0.0),
+                    ("right", 90.0),
+                    ("back", 180.0),
+                    ("left", -90.0),
+                )
+            ]
+        }
+
+    monkeypatch.setattr(adapter, "_submit_memory_slam_scan", submit)
+    monkeypatch.setattr(adapter, "_get_panorama", panorama)
+
+    result = adapter._step_action(
+        "session", {"action": "move_forward", "distance": 0.5}
+    )
+
+    assert result["steps_taken"] == 2
+    assert len(submitted) == 2
+    assert submitted[0][1]["publish_snapshot"] is False
+    assert submitted[1][1]["publish_snapshot"] is True
+    assert len(keyframes) == 1
+    assert keyframes[0]["translation_step_count"] == 2
+    assert [image["direction"] for image in keyframes[0]["images"]] == [
+        "front", "right", "back", "left"
+    ]
+
+
+def test_caption_panorama_reuses_front_and_rotates_without_simulator_steps(
+    tmp_path, monkeypatch
+):
+    adapter, session = make_adapter()
+    captures = []
+
+    def capture(_session):
+        value = 10 + len(captures)
+        captures.append(value)
+        return {
+            "color_sensor": np.full((2, 3, 3), value, dtype=np.uint8)
+        }
+
+    monkeypatch.setattr(adapter, "_capture_sensor_observations", capture)
+    front = {
+        "color_sensor": np.full((2, 3, 3), 200, dtype=np.uint8)
+    }
+    original_state = copy.deepcopy(session.simulator.agent.state)
+
+    panorama = adapter._get_panorama(
+        "session",
+        {
+            "output_dir": str(tmp_path),
+            "agent_image_max_size": 0,
+            "visible_target_overlay_max_objects": 0,
+            "_front_observation": front,
+        },
+    )
+
+    assert [image["direction"] for image in panorama["images"]] == [
+        "front", "right", "back", "left"
+    ]
+    assert len(captures) == 3
+    assert session.simulator.calls == 0
+    assert np.array_equal(
+        session.simulator.agent.state.position, original_state.position
+    )
+    front_image = Image.open(panorama["images"][0]["path"]).convert("RGB")
+    assert np.all(np.asarray(front_image) == 200)
 
 
 def test_completed_action_is_recorded_before_sensor_capture_failure(tmp_path, monkeypatch):
