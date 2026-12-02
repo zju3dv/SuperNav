@@ -247,44 +247,119 @@ class HabitatMemorySlamMixin:
                 session.cartographer_occ_stream.submit(planning_scan)
             session.cartographer_sequence = scan.sequence
             session.cartographer_last_timestamp_s = scan.timestamp_s
-            self._maybe_enqueue_caption_keyframe(session, observation)
         except Exception as exc:  # Mapping cannot invalidate a completed action.
             self._logger.warning(
                 "spatial-memory scan failed session=%s step=%s: %s",
                 session.session_id, session.step_count, exc,
             )
 
-    def _maybe_enqueue_caption_keyframe(
-        self, session: _Session, observation: Mapping[str, Any]
+    def _maybe_capture_slam_area_keyframe(
+        self,
+        session: _Session,
+        *,
+        action: str,
+        collided: bool,
+        output_dir: str,
+        cartographer_sequence: int | None,
+        observation: Mapping[str, Any] | None = None,
     ) -> None:
-        worker = session.slam_area_caption_worker
-        if worker is None or "color_sensor" not in observation:
+        if collided or action not in {"move_forward", "move_backward"}:
+            return
+        worker = getattr(session, "slam_area_caption_worker", None)
+        if worker is None:
+            return
+        session.slam_area_keyframe_translation_steps += 1
+        if session.slam_area_keyframe_translation_steps % 2 != 0:
             return
         try:
-            cadence = max(1, int(os.environ.get("HAB_SLAM_AREA_CAPTION_CADENCE_STEPS", "8")))
+            image_size = int(
+                os.environ.get("HAB_SLAM_AREA_KEYFRAME_IMAGE_MAX_SIZE", "256")
+            )
         except ValueError:
-            cadence = 8
-        if session.slam_area_caption_last_step >= 0 and (
-            session.step_count - session.slam_area_caption_last_step
-        ) < cadence:
-            return
-        image = np.asarray(observation["color_sensor"])
-        if image.ndim != 3 or image.shape[2] < 3:
-            return
-        image_dir = Path(worker.artifact_dir) / "caption_keyframes"
-        image_dir.mkdir(parents=True, exist_ok=True)
-        image_path = image_dir / f"step{session.step_count:06d}_front.png"
-        Image.fromarray(image[:, :, :3].astype(np.uint8), mode="RGB").save(image_path)
-        worker.enqueue_keyframe({
-            "keyframe_id": f"{session.session_id}:{session.step_count}",
-            "session_id": session.session_id,
-            "step_count": session.step_count,
-            "cartographer_sequence": session.cartographer_sequence,
-            "images": [{
-                "direction": "front", "heading_deg": 0.0, "path": str(image_path)
-            }],
-        })
-        session.slam_area_caption_last_step = session.step_count
+            image_size = 256
+        try:
+            panorama = self._get_panorama(
+                session.session_id,
+                {
+                    "include_depth_analysis": False,
+                    "output_dir": output_dir,
+                    "agent_image_max_size": max(0, image_size),
+                    "visible_target_overlay_max_objects": 0,
+                    "_front_observation": observation,
+                },
+            )
+            images = panorama.get("images")
+            if not isinstance(images, list):
+                return
+            if cartographer_sequence is None:
+                stream = session.cartographer_stream
+                latest = getattr(stream, "_latest_odometry_sequence", None)
+                cartographer_sequence = (
+                    int(latest)
+                    if isinstance(latest, int) and not isinstance(latest, bool)
+                    else (
+                        int(session.cartographer_sequence)
+                        if session.cartographer_sequence >= 0
+                        else None
+                    )
+                )
+            sequence_part = (
+                f"seq{int(cartographer_sequence):06d}"
+                if cartographer_sequence is not None
+                else f"step{session.step_count:06d}"
+            )
+            keyframe_id = (
+                f"kf_{sequence_part}_"
+                f"{int(session.latest_visual_capture_seq or 0):06d}"
+            )
+            job_ids = [
+                f"{keyframe_id}:{str(image.get('direction') or '').lower()}"
+                for image in images
+                if isinstance(image, Mapping)
+                and str(image.get("direction") or "").lower()
+                in {"front", "right", "back", "left"}
+            ]
+            keyframe = {
+                "keyframe_id": keyframe_id,
+                "session_id": session.session_id,
+                "step_count": session.step_count,
+                "cartographer_sequence": cartographer_sequence,
+                "capture_seq": session.latest_visual_capture_seq,
+                "translation_step_count": (
+                    session.slam_area_keyframe_translation_steps
+                ),
+                "images": [
+                    {
+                        key: image.get(key)
+                        for key in (
+                            "image_ref",
+                            "direction",
+                            "heading_deg",
+                            "path",
+                            "width",
+                            "height",
+                            "original_width",
+                            "original_height",
+                            "downsampled_for_agent",
+                            "agent_image_max_size",
+                            "original_path",
+                        )
+                        if key in image
+                    }
+                    for image in images
+                    if isinstance(image, Mapping)
+                ],
+                "job_ids": job_ids,
+                "created_at_s": round(time.time(), 6),
+            }
+            worker.enqueue_keyframe(keyframe)
+        except Exception as exc:  # noqa: BLE001 - movement must not fail here.
+            self._logger.warning(
+                "SLAM area keyframe capture failed session=%s step=%s: %s",
+                session.session_id,
+                session.step_count,
+                exc,
+            )
 
     def _close_memory_slam(self, session: _Session, reason: str) -> None:
         worker = session.slam_area_caption_worker

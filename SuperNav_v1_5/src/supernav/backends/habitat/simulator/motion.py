@@ -1234,6 +1234,18 @@ class HabitatAdapterNavigationMixin:
                     self._submit_memory_slam_scan(
                         session, observation, dt, publish_snapshot=True
                     )
+                    self._maybe_capture_slam_area_keyframe(
+                        session,
+                        action=action_taken,
+                        collided=False,
+                        output_dir=str(nav_session_dir),
+                        cartographer_sequence=(
+                            int(session.cartographer_sequence)
+                            if session.cartographer_sequence >= 0
+                            else None
+                        ),
+                        observation=observation,
+                    )
                     # The burst has already moved and recorded those actions.
                     # Return that evidence and its latest observation so callers
                     # can recover without treating the entire hop as unexecuted.
@@ -1252,6 +1264,18 @@ class HabitatAdapterNavigationMixin:
                     observation,
                     dt,
                     publish_snapshot=terminal_step,
+                )
+                self._maybe_capture_slam_area_keyframe(
+                    session,
+                    action=action_taken,
+                    collided=False,
+                    output_dir=str(nav_session_dir),
+                    cartographer_sequence=(
+                        int(session.cartographer_sequence)
+                        if session.cartographer_sequence >= 0
+                        else None
+                    ),
+                    observation=observation,
                 )
                 if next_action is None:
                     nav_status = "reached"
@@ -1402,13 +1426,32 @@ class HabitatAdapterNavigationMixin:
             else:
                 observation = {k: v for k, v in raw_observation.items() if k != "collided"}
             session.last_sensor_obs = observation
-            if raw_observation.get("collided", False):
+            collided_this_step = bool(raw_observation.get("collided", False))
+            self._submit_memory_slam_scan(
+                session,
+                observation,
+                dt,
+                publish_snapshot=(
+                    steps_taken == n_steps or collided_this_step
+                ),
+            )
+            self._maybe_capture_slam_area_keyframe(
+                session,
+                action=str(action),
+                collided=collided_this_step,
+                output_dir=_DEFAULT_VISUAL_OUTPUT_DIR,
+                cartographer_sequence=(
+                    int(session.cartographer_sequence)
+                    if session.cartographer_sequence >= 0
+                    else None
+                ),
+                observation=observation,
+            )
+            if collided_this_step:
                 any_collided = True
                 self._record_collision(session, action=str(action))
                 break
         self._sync_camera_pitch_after_action(session, action, steps_taken)
-        if isinstance(observation, Mapping):
-            self._submit_memory_slam_scan(session, observation, dt)
 
         return {
             "session_id": session.session_id,
@@ -1531,6 +1574,24 @@ class HabitatAdapterNavigationMixin:
                 break
 
             session.last_sensor_obs = observation
+            self._submit_memory_slam_scan(
+                session,
+                observation,
+                dt,
+                publish_snapshot=i == n_steps - 1 or collided_this_step,
+            )
+            self._maybe_capture_slam_area_keyframe(
+                session,
+                action=str(action),
+                collided=collided_this_step,
+                output_dir=session_dir,
+                cartographer_sequence=(
+                    int(session.cartographer_sequence)
+                    if session.cartographer_sequence >= 0
+                    else None
+                ),
+                observation=observation,
+            )
 
             # Capture every intermediate step for video assembly
             if i < n_steps - 1 and not collided_this_step:
@@ -1551,8 +1612,6 @@ class HabitatAdapterNavigationMixin:
                 break
         self._sync_camera_pitch_after_action(session, action, steps_taken)
         collided = any_collided
-        if observation_error is None and isinstance(observation, Mapping):
-            self._submit_memory_slam_scan(session, observation, dt)
 
         # Final frame — this is the one returned in visuals (for agent
         # injection). Skip the export when capture failed above: there

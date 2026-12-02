@@ -3,14 +3,17 @@
 Preserves front-only and panorama evidence while rendering through the SDK.
 """
 from __future__ import annotations
-import math
-import os
-from typing import Any, Dict, Mapping, Optional
-import numpy as np
-from supernav.backends.habitat.simulator.types import (
-    _DEFAULT_DEPTH_VIS_MAX, _DEFAULT_VISUAL_OUTPUT_DIR, HabitatAdapterError,
-)
 
+import math
+from typing import Any, Dict, Mapping, Optional
+
+import numpy as np
+
+from supernav.backends.habitat.simulator.types import (
+    _DEFAULT_DEPTH_VIS_MAX,
+    _DEFAULT_VISUAL_OUTPUT_DIR,
+    HabitatAdapterError,
+)
 from supernav.backends.habitat.visible_targets import SuperNavVisibleTargetsMixin
 
 
@@ -47,6 +50,13 @@ class SuperNavObservationMixin(SuperNavVisibleTargetsMixin):
 
         agent = session.simulator.get_agent(session.agent_id)
         saved_state = agent.get_state()
+        front_observation = payload.get("_front_observation")
+        if (
+            not isinstance(front_observation, Mapping)
+            or "color_sensor" not in front_observation
+        ):
+            front_observation = None
+        base_w, base_x, base_y, base_z = self._current_rotation(session)
 
         images = []
         depth_analysis = [] if include_depth else None
@@ -62,7 +72,31 @@ class SuperNavObservationMixin(SuperNavVisibleTargetsMixin):
         image_ref_registry: dict[str, dict[str, Any]] = {}
         directions = ("front",) if front_only else self._PANORAMA_DIRECTIONS
         for i, direction in enumerate(directions):
-            obs = self._capture_sensor_observations(session)
+            turn_right_deg = float(self._PANORAMA_TURN_RIGHT_DEGREES[direction])
+            if i == 0:
+                agent.set_state(saved_state, infer_sensor_states=True)
+            else:
+                half_angle = -math.radians(turn_right_deg) / 2.0
+                delta_y = math.sin(half_angle)
+                delta_w = math.cos(half_angle)
+                # Use the authoritative state's concrete SDK type. This is
+                # equivalent to constructing habitat_sim.AgentState directly,
+                # while keeping observation helpers importable when the
+                # optional Habitat SDK is absent (for example, package tests).
+                view_state_for_capture = type(saved_state)()
+                view_state_for_capture.position = saved_state.position
+                view_state_for_capture.rotation = [
+                    base_x * delta_w - base_z * delta_y,
+                    base_w * delta_y + base_y * delta_w,
+                    base_x * delta_y + base_z * delta_w,
+                    base_w * delta_w - base_y * delta_y,
+                ]
+                agent.set_state(view_state_for_capture, infer_sensor_states=True)
+            obs = (
+                front_observation
+                if i == 0 and front_observation is not None
+                else self._capture_sensor_observations(session)
+            )
             view_state = agent.get_state()
             heading = self._heading_degrees(session)
 
@@ -166,12 +200,7 @@ class SuperNavObservationMixin(SuperNavVisibleTargetsMixin):
                     "clear": analysis.get("front_center", {}).get("clear", False),
                 })
 
-            # Turn 90 degrees right for next direction (9 atomic steps × 10°)
-            if i < len(directions) - 1:
-                for _ in range(9):
-                    session.simulator.step("turn_right")
-
-        # Restore original state (undo all rotations)
+        # Restore the authoritative state after capturing the rotated views.
         agent.set_state(saved_state, infer_sensor_states=True)
         session.last_sensor_obs = None  # invalidate cached observation
 
