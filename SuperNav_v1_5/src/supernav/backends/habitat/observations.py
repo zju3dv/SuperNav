@@ -9,7 +9,6 @@ from typing import Any, Dict, Mapping, Optional
 
 import numpy as np
 
-from supernav.backends.habitat.simulator import sdk as habitat_sim
 from supernav.backends.habitat.simulator.types import (
     _DEFAULT_DEPTH_VIS_MAX,
     _DEFAULT_VISUAL_OUTPUT_DIR,
@@ -80,7 +79,11 @@ class SuperNavObservationMixin(SuperNavVisibleTargetsMixin):
                 half_angle = -math.radians(turn_right_deg) / 2.0
                 delta_y = math.sin(half_angle)
                 delta_w = math.cos(half_angle)
-                view_state_for_capture = habitat_sim.AgentState()
+                # Use the authoritative state's concrete SDK type. This is
+                # equivalent to constructing habitat_sim.AgentState directly,
+                # while keeping observation helpers importable when the
+                # optional Habitat SDK is absent (for example, package tests).
+                view_state_for_capture = type(saved_state)()
                 view_state_for_capture.position = saved_state.position
                 view_state_for_capture.rotation = [
                     base_x * delta_w - base_z * delta_y,
