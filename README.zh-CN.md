@@ -71,7 +71,7 @@ SuperNav-1.5 为导航智能体提供结构化空间记忆：由分区占据地�
 
 <p>
   <a href="https://zju3dv.github.io/SuperNav/"><img src="https://img.shields.io/badge/Project-SuperNav-e34b4b" alt="项目主页"></a>
-  <a href="https://arxiv.org/abs/2610.12126v1"><img src="https://img.shields.io/badge/Paper-arXiv%3A2610.12126-2f6feb" alt="SuperNav 论文"></a>
+  <a href="https://arxiv.org/abs/2610.12126"><img src="https://img.shields.io/badge/Paper-arXiv%3A2610.12126-2f6feb" alt="SuperNav 论文"></a>
   <a href="SuperNav_v1/README.zh-CN.md"><img src="https://img.shields.io/badge/Code-SuperNav-black?logo=github" alt="SuperNav 代码"></a>
   <a href="SuperNav_v1/docs/release/assets/wechat.png">
       <img src="https://img.shields.io/badge/%E5%BE%AE%E4%BF%A1-WeChat-green?logo=wechat&logoColor=green" alt="微信">
@@ -92,7 +92,7 @@ SuperNav-1.5 为导航智能体提供结构化空间记忆：由分区占据地�
 <p>
   <sup>1</sup> Zhejiang University &nbsp;·&nbsp;
   <sup>2</sup> Shenzhen University &nbsp;·&nbsp;
-  <sup>3</sup> Causa Robotics<br>
+  <sup>3</sup> Logic Origin<br>
   <sup>†</sup> 通讯作者
 </p>
 

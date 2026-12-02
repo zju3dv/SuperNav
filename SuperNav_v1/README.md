@@ -6,7 +6,7 @@
 </h1>
 
 <p>
-  <a href="https://arxiv.org/abs/2610.12126v1"><img src="https://img.shields.io/badge/arXiv-2610.12126-b31b1b" alt="arXiv: 2610.12126"></a>
+  <a href="https://arxiv.org/abs/2610.12126"><img src="https://img.shields.io/badge/arXiv-2610.12126-b31b1b" alt="arXiv: 2610.12126"></a>
   <a href="https://huggingface.co/papers/2610.12126"><img src="https://img.shields.io/badge/Hugging_Face-Paper-FFD21E?logo=huggingface&amp;logoColor=FFD21E" alt="Hugging Face Paper"></a>
   <a href="https://zju3dv.github.io/SuperNav/"><img src="https://img.shields.io/badge/Project_Page-SuperNav-orange" alt="Project Page"></a>
   <a href="docs/release/assets/wechat.png">
@@ -28,7 +28,7 @@
 </p>
 
 <p>
-  <sup>1</sup> Zhejiang University &nbsp;&nbsp; <sup>2</sup> Shenzhen University &nbsp;&nbsp; <sup>3</sup> Causa Robotics<br>
+  <sup>1</sup> Zhejiang University &nbsp;&nbsp; <sup>2</sup> Shenzhen University &nbsp;&nbsp; <sup>3</sup> Logic Origin<br>
   <sup>†</sup> Corresponding author
 </p>
 
@@ -446,7 +446,7 @@ in a clean environment with only the base dependencies.
 ## 📄 Citation
 
 If you find SuperNav useful in your research, please cite our
-[paper](https://arxiv.org/abs/2610.12126v1):
+[paper](https://arxiv.org/abs/2610.12126):
 
 ```bibtex
 @misc{zhang2026supernav,
@@ -456,7 +456,7 @@ If you find SuperNav useful in your research, please cite our
   eprint={2610.12126},
   archivePrefix={arXiv},
   primaryClass={cs.RO},
-  url={https://arxiv.org/abs/2610.12126v1}
+  url={https://arxiv.org/abs/2610.12126}
 }
 ```
 
