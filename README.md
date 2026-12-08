@@ -2,7 +2,7 @@
 
 <h1>SuperNav</h1>
 
-<h3>An Agentic Navigation Systems For Any Task in Any Scene</h3>
+<h3>An Agentic Navigation Systems for Any Task in Any Scene</h3>
 
 <p><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a></p>
 
@@ -17,7 +17,7 @@ This repository collects the SuperNav series. From navigation agent harness (v1)
 
 <div align="center">
 
-<h2>🧭 SuperNav-1.5: Structured Spatial Memory For Agentic Navigation Systems</h2>
+<h2>🧭 SuperNav-1.5: Structured Spatial Memory for Agentic Navigation Systems</h2>
 
 <hr>
 
