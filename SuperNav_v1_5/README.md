@@ -2,7 +2,7 @@
 
 <img src="docs/release/assets/supernav1.5-wordmark.svg" alt="SuperNav-1.5" width="580">
 
-<h1>Structured Spatial Memory For Agentic Navigation Systems</h1>
+<h1>Structured Spatial Memory for Agentic Navigation Systems</h1>
 
 <p><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a></p>
 
