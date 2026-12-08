@@ -75,8 +75,10 @@ class BridgeClient:
     ) -> Dict[str, Any]:
         """Issue a single POST to the bridge HTTP API.
 
-        ``timeout`` — optional per-call override (seconds). Defaults to 60s
-        for long-running actions. Shutdown-critical callers
+        ``timeout`` — optional per-call override (seconds). Defaults to 90s
+        for long-running actions. This leaves enough transport budget for the
+        occupancy navigator's independent render and pose-journal waits.
+        Shutdown-critical callers
         (mark_terminal_status, signal handlers) should pass a short value
         (~3s) so a hung bridge handler cannot block process termination
         for a full minute.
@@ -101,7 +103,7 @@ class BridgeClient:
             headers=headers,
             method="POST",
         )
-        effective_timeout = 60 if timeout is None else float(timeout)
+        effective_timeout = 90 if timeout is None else float(timeout)
         try:
             with self._open(
                 req,

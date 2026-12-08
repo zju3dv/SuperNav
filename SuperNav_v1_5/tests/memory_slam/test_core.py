@@ -230,6 +230,7 @@ def test_memory_slam_surround_scan_matches_source_capture_order(
     stream = Stream()
     session = SimpleNamespace(
         session_id="session-a",
+        settings={"cartographer_return_occupancy_image": True},
         simulator=SimpleNamespace(get_agent=lambda _agent_id: agent),
         agent_id=0,
         cartographer_stream=stream,
@@ -261,6 +262,7 @@ def test_memory_slam_surround_scan_matches_source_capture_order(
     assert stream.scans[0].hfov_deg == 360.0
     assert stream.scans[0].camera_hfov_deg == 90.0
     assert len(stream.scans[0].ranges_m) == 8
+    assert stream.scans[0].publish_snapshot is True
     assert agent.state is saved_state
     assert len(agent.set_states) == 4
 
@@ -723,6 +725,111 @@ def test_occupancy_collision_replans_only_after_fresh_pose(
     # The second plan is synchronized to the post-collision scan (sequence 2),
     # not recomputed immediately from the stale sequence-1 pose.
     assert planned_from == [1, 2]
+
+
+def test_occupancy_render_and_pose_journal_have_independent_wait_windows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import supernav.backends.habitat.memory_slam.runtime as runtime_module
+
+    artifact_dir = tmp_path / "planning"
+    artifact_dir.mkdir()
+    poses = artifact_dir / "occupancy.png.poses.jsonl"
+    clock = [0.0]
+    render_timeouts: list[float] = []
+
+    class Stream:
+        _latest_odometry_sequence = 3
+
+        def __init__(self, artifact_dir: Path) -> None:
+            self.artifact_dir = artifact_dir
+
+        @staticmethod
+        def wait_for_rendered_sequence(sequence, timeout):
+            assert sequence == 3
+            render_timeouts.append(float(timeout))
+            clock[0] += 0.75
+            return False
+
+        @staticmethod
+        def status():
+            return {"latest_odometry_sequence": 3}
+
+    session = SimpleNamespace(
+        session_id="session-a",
+        cartographer_occ_stream=Stream(artifact_dir),
+        cartographer_stream=None,
+        step_count=1,
+    )
+
+    def fake_sleep(duration: float) -> None:
+        clock[0] += duration
+        if clock[0] >= 1.5 and not poses.exists():
+            poses.write_text(
+                json.dumps(
+                    {"sequence": 3, "x": 0.0, "y": 0.0, "yaw_rad": 0.0}
+                )
+                + "\n"
+            )
+
+    monkeypatch.setattr(runtime_module.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(runtime_module.time, "sleep", fake_sleep)
+
+    class Plan:
+        reachable = False
+        status = "unreachable"
+        map_sequence = 3
+
+        @staticmethod
+        def summary():
+            return {"reachable": False}
+
+    monkeypatch.setattr(runtime_module, "load_slam_occupancy_map", lambda path: object())
+    monkeypatch.setattr(
+        runtime_module,
+        "plan_slam_occupancy_path",
+        lambda *args, **kwargs: (Plan(), object()),
+    )
+
+    class Runtime(HabitatMemorySlamMixin):
+        @staticmethod
+        def _coerce_bool(value, field_name):
+            del field_name
+            return bool(value)
+
+        @staticmethod
+        def _coerce_float(value, field_name):
+            del field_name
+            return float(value)
+
+        @staticmethod
+        def _env_float(name, default):
+            if name == "HAB_SLAM_OCC_PLAN_RENDER_TIMEOUT_S":
+                return 1.0
+            if name == "HAB_SLAM_OCC_POSE_SEQUENCE_LAG_TOLERANCE":
+                return 0.0
+            return float(default)
+
+        @staticmethod
+        def _session_output_dir(output_dir, session_id):
+            return str(Path(output_dir) / session_id)
+
+        @staticmethod
+        def _require_session(session_id):
+            assert session_id == "session-a"
+            return session
+
+    result = Runtime()._navigate_slam_occupancy(
+        "session-a",
+        {
+            "goal_slam_pose": {"x": 3.0, "y": 0.0, "yaw_rad": 0.0},
+            "output_dir": str(tmp_path / "agent"),
+        },
+    )
+
+    assert render_timeouts == [1.0]
+    assert result["status"] == "unreachable"
+    assert clock[0] >= 1.5
 
 
 def test_memory_slam_status_uses_scan_matched_pose_not_odometry(

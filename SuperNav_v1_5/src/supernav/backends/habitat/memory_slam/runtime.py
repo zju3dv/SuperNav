@@ -225,6 +225,12 @@ class HabitatMemorySlamMixin:
 
             scan = _convert(stream)
             planning_scan = _convert(session.cartographer_occ_stream) if session.cartographer_occ_stream is not None else None
+            # Keep the occupancy renderer synchronized with every submitted
+            # scan.  This is the source implementation's contract when map
+            # images are requested; action-level keyframe cadence must not
+            # suppress publication needed by occupancy navigation.
+            if bool(session.settings.get("cartographer_return_occupancy_image")):
+                publish_snapshot = True
             scan = dataclasses.replace(scan, publish_snapshot=publish_snapshot)
             if planning_scan is not None:
                 planning_scan = dataclasses.replace(
@@ -1318,11 +1324,6 @@ class HabitatMemorySlamMixin:
         def pose_after_render(
             *, min_sequence: int | None, reason: str
         ) -> dict[str, Any] | None:
-            # One configured timeout covers both the worker render wait and
-            # pose-file catch-up.  Starting a second full deadline after the
-            # render wait can exceed BridgeClient's 60 s request timeout and
-            # turn a useful slam_map_pending result into a transport timeout.
-            deadline = time.monotonic() + pose_wait_timeout_s
             target = (
                 max(0, min_sequence - lag_tolerance)
                 if isinstance(min_sequence, int) and not isinstance(min_sequence, bool)
@@ -1333,11 +1334,15 @@ class HabitatMemorySlamMixin:
                 try:
                     rendered = bool(
                         stream.wait_for_rendered_sequence(
-                            target, max(0.0, deadline - time.monotonic())
+                            target, pose_wait_timeout_s
                         )
                     )
                 except Exception:
                     rendered = False
+            # Rendering and pose-journal publication are independent worker
+            # phases.  Match the source implementation by giving pose catch-up
+            # its own complete wait window after the render wait returns.
+            deadline = time.monotonic() + pose_wait_timeout_s
             pose = latest_pose()
             while (
                 target is not None
