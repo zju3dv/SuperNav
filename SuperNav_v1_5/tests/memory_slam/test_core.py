@@ -6,6 +6,7 @@ import shlex
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -41,7 +42,7 @@ from supernav.backends.habitat.memory_slam.qwen_caption_server import (
 )
 from supernav.backends.habitat.memory_slam.runtime import HabitatMemorySlamMixin
 from supernav.experiments.config import load_experiment_config
-from supernav.methods.navigation.graph_memory import GraphMemoryStore
+from supernav.methods.navigation.graph_memory import GraphMemoryError, GraphMemoryStore
 from supernav.methods.navigation.prompts import build_prompt, global_task_agent_policy
 from supernav.methods.navigation.tools.base import ToolContext, ToolRegistry
 from supernav.methods.navigation.tools.graph_memory import (
@@ -95,10 +96,16 @@ def test_graph_memory_lifecycle_keeps_slam_pose(tmp_path: Path) -> None:
     assert store.grep_node("doorway")[0]["id"] == "kitchen-01"
 
 
-@pytest.mark.parametrize("batched", [False, True], ids=["add", "batch-create"])
-def test_graph_memory_creates_door_without_panorama(tmp_path: Path, batched: bool) -> None:
-    path = tmp_path / "memory.json"
-    store = GraphMemoryStore(path)
+@pytest.mark.parametrize("operation", ["add", "batch-create", "upsert"])
+def test_door_navigation_uses_threshold_pose(tmp_path: Path, operation: str) -> None:
+    bridge = SimpleNamespace(session_id="hall", call=Mock(return_value={"ok": True}))
+    context = ToolContext(
+        bridge=bridge, session_id="hall", output_dir=str(tmp_path),
+        nav_mode="navmesh", task_type="chat",
+    )
+    store = memory_node_store(context)
+    corridor = {"sequence": 4, "x": 1.0, "y": 2.0, "yaw_rad": 0.25}
+    threshold = {"sequence": 8, "x": 5.0, "y": 3.0, "yaw_rad": 0.0}
     node = {
         "id": "hall-door",
         "kind": "door",
@@ -107,17 +114,31 @@ def test_graph_memory_creates_door_without_panorama(tmp_path: Path, batched: boo
         "records": [],
     }
 
-    if batched:
-        store.apply_mutations([{"op": "create", "node": node}])
+    if operation == "add":
+        store.add_node(node, slam_pose=corridor)
+    elif operation == "batch-create":
+        store.apply_mutations([{"op": "create", "node": node}], slam_pose=corridor)
     else:
-        store.add_node(node)
+        store.upsert_node(node, slam_pose=corridor)
 
-    reloaded = GraphMemoryStore(path)
-    assert reloaded.inspect_node("hall-door", return_images=True)["pano_images"] == {}
-    reloaded.update_node("hall-door", {"pano_images": {"front": "front.png"}})
-    assert reloaded.inspect_node("hall-door", return_images=True)["pano_images"] == {
-        "front": "front.png"
-    }
+    saved = store.inspect_node("hall-door", return_images=True)
+    assert saved["pano_images"] == {}
+    assert saved["slam_pose"] is None
+    store.update_node("hall-door", {"pano_images": {}}, slam_pose=corridor)
+    navigate = NavigateMemoryNodeOccTool()
+    with pytest.raises(GraphMemoryError, match="node has no SLAM pose"):
+        navigate.execute({"node_id": "hall-door"}, context)
+    bridge.call.assert_not_called()
+
+    images = {"front": "front.png"}
+    store.update_node("hall-door", {"pano_images": images}, slam_pose=threshold)
+    assert store.inspect_node("hall-door", return_images=True)["pano_images"] == images
+    preview = navigate.execute({"node_id": "hall-door"}, context)
+    assert preview.body["status"] == "preview_ready"
+    bridge.call.assert_called_once_with(
+        "navigate_slam_occupancy",
+        {"goal_slam_pose": threshold, "preview_only": True, "output_dir": str(tmp_path)},
+    )
 
 
 def test_default_memory_node_store_is_scoped_to_the_active_session(

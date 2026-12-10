@@ -439,6 +439,9 @@ class GraphMemoryStore:
         order_id: int,
         slam_pose: Mapping[str, Any] | None,
     ) -> dict[str, Any]:
+        # Without a threshold panorama, the observer may still be in the corridor.
+        if node["kind"] == "door" and not node["pano_images"]:
+            slam_pose = None
         return {
             "order_id": order_id,
             "slam_pose": self._require_slam_pose(slam_pose),
@@ -452,7 +455,11 @@ class GraphMemoryStore:
         slam_pose: Mapping[str, Any] | None,
     ) -> dict[str, Any]:
         result = {**node, **update, "id": node["id"]}
-        if "pano_images" in update and slam_pose is not None:
+        if (
+            "pano_images" in update
+            and slam_pose is not None
+            and (node["kind"] != "door" or update["pano_images"])
+        ):
             result["slam_pose"] = self._require_slam_pose(slam_pose)
         return result
 

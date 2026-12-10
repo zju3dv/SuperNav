@@ -122,7 +122,7 @@ class QueryNodeContextTool:
 class AddNodeTool:
     metadata = ToolMetadata(
         name="add_node", category=ToolCategory.MEMORY,
-        description="Create an area or door node at the current SLAM pose.",
+        description="Create an area or door node. A door records the current SLAM pose only with a threshold panorama.",
         parameters_schema={"type": "object", "properties": {"node": {"type": "object"}}, "required": ["node"]},
         permission=PermissionLevel.MUTATING,
     )
@@ -136,7 +136,7 @@ class AddNodeTool:
 class UpsertNodeTool:
     metadata = ToolMetadata(
         name="upsert_node", category=ToolCategory.MEMORY,
-        description="Create or update an area or door node at the current SLAM pose.",
+        description="Create or update an area or door node. A door records the current SLAM pose only with a threshold panorama.",
         parameters_schema={"type": "object", "properties": {"node": {"type": "object"}}, "required": ["node"]},
         permission=PermissionLevel.MUTATING,
     )
