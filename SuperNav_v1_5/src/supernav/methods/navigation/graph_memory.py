@@ -397,6 +397,9 @@ class GraphMemoryStore:
         if not isinstance(raw_node, Mapping):
             raise GraphMemoryError("node must be an object")
         kind = self._require_kind(raw_node.get("kind"))
+        if not stored and kind == "door" and "pano_images" not in raw_node:
+            # A door may be recorded before the agent reaches its threshold.
+            raw_node = {**raw_node, "pano_images": {}}
         expected = set(self._MUTABLE_FIELDS)
         expected.add("kind")
         if require_id:
@@ -436,6 +439,9 @@ class GraphMemoryStore:
         order_id: int,
         slam_pose: Mapping[str, Any] | None,
     ) -> dict[str, Any]:
+        # Without a threshold panorama, the observer may still be in the corridor.
+        if node["kind"] == "door" and not node["pano_images"]:
+            slam_pose = None
         return {
             "order_id": order_id,
             "slam_pose": self._require_slam_pose(slam_pose),
@@ -449,7 +455,11 @@ class GraphMemoryStore:
         slam_pose: Mapping[str, Any] | None,
     ) -> dict[str, Any]:
         result = {**node, **update, "id": node["id"]}
-        if "pano_images" in update and slam_pose is not None:
+        if (
+            "pano_images" in update
+            and slam_pose is not None
+            and (node["kind"] != "door" or update["pano_images"])
+        ):
             result["slam_pose"] = self._require_slam_pose(slam_pose)
         return result
 
