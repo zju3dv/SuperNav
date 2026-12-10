@@ -397,6 +397,9 @@ class GraphMemoryStore:
         if not isinstance(raw_node, Mapping):
             raise GraphMemoryError("node must be an object")
         kind = self._require_kind(raw_node.get("kind"))
+        if not stored and kind == "door" and "pano_images" not in raw_node:
+            # A door may be recorded before the agent reaches its threshold.
+            raw_node = {**raw_node, "pano_images": {}}
         expected = set(self._MUTABLE_FIELDS)
         expected.add("kind")
         if require_id:

@@ -95,6 +95,31 @@ def test_graph_memory_lifecycle_keeps_slam_pose(tmp_path: Path) -> None:
     assert store.grep_node("doorway")[0]["id"] == "kitchen-01"
 
 
+@pytest.mark.parametrize("batched", [False, True], ids=["add", "batch-create"])
+def test_graph_memory_creates_door_without_panorama(tmp_path: Path, batched: bool) -> None:
+    path = tmp_path / "memory.json"
+    store = GraphMemoryStore(path)
+    node = {
+        "id": "hall-door",
+        "kind": "door",
+        "name": "Hall door",
+        "description": "Visible from the corridor.",
+        "records": [],
+    }
+
+    if batched:
+        store.apply_mutations([{"op": "create", "node": node}])
+    else:
+        store.add_node(node)
+
+    reloaded = GraphMemoryStore(path)
+    assert reloaded.inspect_node("hall-door", return_images=True)["pano_images"] == {}
+    reloaded.update_node("hall-door", {"pano_images": {"front": "front.png"}})
+    assert reloaded.inspect_node("hall-door", return_images=True)["pano_images"] == {
+        "front": "front.png"
+    }
+
+
 def test_default_memory_node_store_is_scoped_to_the_active_session(
     tmp_path: Path,
 ) -> None:
