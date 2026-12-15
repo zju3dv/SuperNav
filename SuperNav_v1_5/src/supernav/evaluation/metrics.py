@@ -36,6 +36,7 @@ def compute_metrics(
             llm_turns += 1
             if name in {
                 "hab_navigate_wam",
+                "hab_final_approach",
                 "hab_visual_overlay_navigate",
                 "hab_visual_local_navigate",
                 "hab_oracle_local_navigate",

@@ -78,9 +78,10 @@ the fresh surround with NM-OBS-003.
   proxy visible in the selected latest view. The mark is not restricted to floor: the
   tool back-projects the pixel through depth and snaps to the nearest reachable
   navmesh point, so the object itself, a wall, a doorframe, or a doorway opening are
-  all legal marks. All locomotion is `hab_visual_point_navigate`; each call executes
-  immediately — there is no preview/confirm round-trip and no map. Reaching a proxy is
-  not completion. Any hop, turn, or fresh panorama expires old image refs and points.
+  all legal marks. Use `hab_visual_point_navigate` for ordinary travel and
+  `hab_final_approach` for the confirmed target. Each call executes immediately.
+  Reaching a proxy is intermediate progress. Every hop, turn or fresh panorama
+  expires old image references and points.
 - **NM-MOVE-003 — Hop-length gate.** The follower walks the navmesh shortest path and
   arrives whenever a path exists, but a hop yields exactly one surround at its end: a
   long hop skips every junction observation in between and can carry you past an
@@ -99,40 +100,23 @@ the fresh surround with NM-OBS-003.
 
 ## Stop Gates
 
-- **NM-TERM-001 — Achieved.** The episode scores success only when you stop
-  within 1.0 m of the target instance; a stop that "looks close" at 1.5–3 m
-  scores as a failure. MUST close achieved only after completing the final
-  approach procedure below — believing you are already close is not a
-  substitute for it:
-  1. From your current standoff, MUST spend one `hab_visual_point_navigate` hop
-     marked on the target itself — its body or its base, not the floor well
-     in front of it — even when you believe you are already within ~1 m. The
-     follower stops at a standoff point up to ~0.7 m from the marked surface,
-     and a hop that merely reached the target's room is not this hop.
-  2. Verify on the surround that hop returned: the target's base is cut by
-     the frame's bottom edge (you can no longer see the floor patch it stands
-     on, nor its whole underside) and its body dominates the view. For a
-     target on a raised surface, the surface's near edge under the target is
-     at or below the frame's bottom area and the target looms large; if you
-     can still see the target's entire base with floor or surface-front
-     visible in front of it, you are too far — MUST repeat step 1.
-  3. If the final-approach hop returns `navigation_blocked` or
-     `self_check_required` with the target directly in front of you, you are
-     already at touch distance: that result satisfies step 1 — run the frame
-     verification and close. If the hop overshoots into an unreadable
-     close-up, apply NM-TERM-012 standoff and re-verify.
-  The complete target, distinguishing attributes, required relations, and
-  matching context MUST all be verifiable from that final close-range
-  surround. Once that gate is met, close promptly — do not keep hunting for
-  an even better angle; over-searching after the gate is met risks losing
-  the target entirely. The first `outcome="achieved"` close may return
-  `achieved_close_audit_required` with a token. If it does, immediately retry
-  with that `close_audit_token` and an `arrival_confirmation` whose
-  `final_approach_done` / `target_base_cut` are true and
-  `estimated_distance_m` ≤ 1.0 — any tool call in between invalidates the
-  token, and confirmation values that admit the criteria are not met reject
-  the close, so keep approaching instead of closing early.
-- **NM-TERM-002 — Blocked.** MUST read the recovery reference and exhaust its bounded
-  gate before blocked close. Before calling `hab_close_session(outcome="blocked")`,
-  MUST write the blocked audit from the recovery reference with every clause true.
-  MUST NOT answer until a close result has `closed=true`.
+- **NM-TERM-001 — Target identification and arrival.**
+
+After each movement, inspect the surround views. Combine live RGB evidence across views of the same object, using landmarks to maintain identity. Keep confirmed attributes even when they disappear below the camera. Recheck only when new evidence contradicts the identification.
+
+If a unique visible candidate matches the class, location and visible attributes, earlier live views of that instance can support an occluded detail. Distinguish observed and inferred details in your report. When candidates compete, use the requested features to tell them apart. Inspect existing views first. For each candidate, allow at most one in-place turn and one new observation position to resolve a specific ambiguity. This limit persists across revisits. Never back away for framing or return to repeat a check. If ambiguity remains, investigate another candidate or report uncertainty.
+
+As soon as the target is identified and visible, you MUST call hab_final_approach once, even within ~1 m. Choose the latest view (front, right, back or left) and set point=[x, y] to a single pixel inside the nearest visible surface of the target itself. Normalize both coordinates to [0, 1] from the top left. Avoid edges, supports, floor and occluders.
+
+- On reached (within_threshold, at most 0.50 m horizontally), mark the confirmed target reached immediately. On select_latest_view, choose a view from the latest panorama. On select_clear_surface, reselect once without moving.
+- Treat blocked, closest_reachable and no_reachable_approach as motion feedback. The last status means no eligible reachable position was found and zero steps were taken. For a visually confirmed target, accept a blocked approach with final_distance_m <= 1.00 m to the selected target surface. Report the actual gap. Never retreat for a better view or repeat a completed approach.
+- If the gap exceeds 1.00 m or is unknown, also accept arrival when live views clearly show you are directly beside the confirmed target's fixture or support and no closer position is accessible. Use the visible surroundings to verify the remaining gap.
+- If still short by more than 1.00 m and a distinct accessible route is visible, allow at most one additional approach per target. Use a single direct hab_visual_point_navigate move toward a closer accessible point, then check the target surface from the resulting view with hab_measure_distance if needed. Apply the same arrival criteria and stop. Never return to a previous viewpoint.
+- For a mission with multiple goals, mark each accepted target in the ledger according to the requested order. Close with outcome="achieved" once all requested targets are accepted. Use outcome="blocked" if identity remains uncertain or arrival cannot be established. Include the visual evidence and any residual gap.
+
+Call hab_close_session exactly once at the end. Confirm closed=true before reporting the result.
+
+- **NM-TERM-002 — Blocked.** During exploration, read the recovery reference and
+  exhaust its bounded alternatives before closing blocked. If a confirmed target is
+  still out of reach after the allowed approach, report the visual evidence and
+  remaining gap, then close blocked without further exploration.

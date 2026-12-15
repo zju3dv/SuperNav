@@ -28,6 +28,8 @@
         "hab_init_scene",
         "hab_turn",
         "hab_visual_point_navigate",
+        "hab_final_approach",
+        "hab_measure_distance",
         "hab_close_session"
       ],
       "environment": {

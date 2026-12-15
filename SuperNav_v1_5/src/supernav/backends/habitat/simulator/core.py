@@ -31,6 +31,7 @@ _VIEWER_ACTIONS: frozenset = frozenset({
 _SLAM_MAP_ACTIONS: frozenset = frozenset({
     "init_scene",
     "step_and_capture",
+    "final_approach",
     "navigate_visual_point",
     "navigate_slam_occupancy",
     "get_panorama",
@@ -38,6 +39,8 @@ _SLAM_MAP_ACTIONS: frozenset = frozenset({
 
 
 _NAVIGATION_MODULES = {
+    "final_approach": "supernav.methods.navigation.oracle_local_nav.final_approach",
+    "measure_distance": "supernav.methods.navigation.oracle_local_nav.surface_distance",
     "navigate_with_localnav": "supernav.methods.localnav.navigation",
     "preload_localnav": "supernav.methods.localnav.navigation",
     **{action: "supernav.methods.navigation.oracle_local_nav" for action in (

@@ -27,6 +27,7 @@ STEP_FRAME_TOOLS_WITH_PANORAMA = {
     "hab_navigate",
     "hab_oracle_local_navigate",
     "hab_visual_overlay_navigate",
+    "hab_final_approach",
     "hab_visual_point_navigate",
     "hab_visual_ground_preview",
     "hab_set_pose",
@@ -335,7 +336,7 @@ def build_manifest(
                     frames = [*frames, *pano_pool.pop(0)[1]]
                 if frame_queue:
                     _drop_consumed_frames(frame_queue, frames)
-        elif name in ("hab_oracle_local_navigate", "hab_visual_point_navigate"):
+        elif name in ("hab_oracle_local_navigate", "hab_visual_point_navigate", "hab_final_approach"):
             frames = _result_path_list(events, idx, name, "movement_frames")
             result_images = _result_image_paths(events, idx, name)
             frames.extend(path for path in result_images if path not in frames)

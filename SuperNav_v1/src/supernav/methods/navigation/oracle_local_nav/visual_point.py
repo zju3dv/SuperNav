@@ -39,6 +39,8 @@ def navigate_visual_point(
 ) -> dict[str, Any]:
     """Bridge action handler for point/bbox-grounded local navigation."""
 
+    from .surface_distance import surface_distance
+
     session = adapter.navigation_session(session_id)
     pathfinder = adapter.navigation_pathfinder(session)
     confirm_token = str(payload.get("confirm_token") or "").strip()
@@ -314,6 +316,9 @@ def navigate_visual_point(
         "reachable": True,
         "distance_to_visual_target": best.get("target_distance_m"),
         "planned_path_m": planned_path_m,
+        "post_move_surface": surface_distance(
+            image_meta, payload.get("point"), adapter.agent_position(session)
+        ) if payload.get("point") is not None else None,
         "displacement_m": displacement_m,
         "original_annotation": original_annotation,
         "refined_annotation": refined_annotation,

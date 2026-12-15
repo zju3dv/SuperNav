@@ -34,6 +34,8 @@
         "hab_init_scene",
         "hab_turn",
         "hab_visual_point_navigate",
+        "hab_final_approach",
+        "hab_measure_distance",
         "hab_depth_analyze",
         "hab_depth_grid",
         "hab_list_nodes",

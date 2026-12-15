@@ -161,6 +161,7 @@ _AUDIT_POSE_FALLBACK_TOOLS = frozenset(
         "local_navigate",
         "visual_ground_preview",
         "visual_overlay_navigate",
+        "final_approach",
         "visual_point_navigate",
         "oracle_local_navigate",
         "reset_agent_pose",
@@ -617,7 +618,7 @@ def _resolve_latest_view_image_ref(view: Any) -> str:
 
 
 def _resolve_visual_view_args(tool_name: str, args: Dict[str, Any]) -> Dict[str, Any]:
-    if tool_name == "visual_point_navigate" and _front_only_observation():
+    if tool_name in {"visual_point_navigate", "final_approach", "measure_distance"} and _front_only_observation():
         latest = _resolve_latest_view_image_ref("front")
         if (
             args.get("view", "front") != "front"
@@ -630,7 +631,9 @@ def _resolve_visual_view_args(tool_name: str, args: Dict[str, Any]) -> Dict[str,
             }
         return {**args, "image_ref": latest}
     if tool_name not in {
+        "measure_distance",
         "visual_ground_preview",
+        "final_approach",
         "visual_point_navigate",
         "local_navigate",
     }:
@@ -853,6 +856,7 @@ _MOTION_TOOLS_WITH_SURROUND_VIEW = frozenset(
         "local_navigate",
         "visual_ground_preview",
         "visual_overlay_navigate",
+        "final_approach",
         "visual_point_navigate",
         "oracle_local_navigate",
         "navigate_to_memory_node_occ",
@@ -1158,6 +1162,7 @@ _MCP_RESPONSE_SHAPERS = {
     "local_navigate": _shape_local_navigate_response,
     "visual_ground_preview": _shape_visual_ground_preview_response,
     "visual_overlay_navigate": _shape_visual_overlay_response,
+    "final_approach": _shape_strip_visuals,
     "visual_point_navigate": _shape_visual_point_response,
     "oracle_local_navigate": _shape_strip_visuals,
     "navigate_to_memory_node_occ": _shape_strip_visuals,
@@ -1339,6 +1344,7 @@ def _mcp_record_pose_or_camera_action(tool_name: str) -> None:
         "look_vertical",
         "visual_local_navigate",
         "visual_overlay_navigate",
+        "final_approach",
         "visual_point_navigate",
         "oracle_local_navigate",
         "panorama",

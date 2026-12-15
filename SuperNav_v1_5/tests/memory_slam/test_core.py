@@ -44,7 +44,7 @@ from supernav.backends.habitat.memory_slam.runtime import HabitatMemorySlamMixin
 from supernav.experiments.config import load_experiment_config
 from supernav.methods.navigation.graph_memory import GraphMemoryError, GraphMemoryStore
 from supernav.methods.navigation.prompts import build_prompt, global_task_agent_policy
-from supernav.methods.navigation.tools.base import ToolContext, ToolRegistry
+from supernav.methods.navigation.tools.base import PermissionLevel, ToolContext, ToolRegistry
 from supernav.methods.navigation.tools.graph_memory import (
     NavigateMemoryNodeOccTool,
     ReportMemoryPosTool,
@@ -170,6 +170,27 @@ def test_graph_memory_registry_exports_only_occupancy_navigation() -> None:
     }
     assert expected <= names
     assert "navigate_to_memory_node" not in names
+
+
+@pytest.mark.parametrize(
+    ("name", "permission"),
+    [
+        ("measure_distance", PermissionLevel.READ_ONLY),
+        ("final_approach", PermissionLevel.MUTATING),
+    ],
+)
+def test_surface_tool_contract(name, permission):
+    tool = ToolRegistry.get(name)
+    assert tool is not None
+    assert tool.metadata.permission == permission
+    assert tool.metadata.requires_session
+    schema = tool.metadata.parameters_schema
+    assert schema["required"] == ["view", "point"]
+    assert set(schema["properties"]) == {"view", "point"}
+    assert set(schema["properties"]["view"]["enum"]) == {"front", "right", "back", "left"}
+    coordinates = schema["properties"]["point"]
+    assert coordinates["minItems"] == coordinates["maxItems"] == 2
+    assert coordinates["items"] == {"type": "number", "minimum": 0, "maximum": 1}
 
 
 def test_occupancy_navigation_accepts_latest_slam_area_node(tmp_path: Path) -> None:
@@ -415,6 +436,13 @@ def test_spatial_memory_recipe_uses_release_terms_and_explicit_gpu() -> None:
     assert environment["HAB_STRUCTURED_SPATIAL_MEMORY_ENABLED"] == "1"
     assert environment["HAB_MCP_SPATIAL_MEMORY"] == "0"
     assert "hab_apply_memory_node_mutations" in arm["tool_whitelist"]
+    assert {
+        "hab_measure_distance",
+        "hab_final_approach",
+        "hab_visual_point_navigate",
+        "hab_navigate_to_memory_node_occ",
+        "hab_close_session",
+    } <= set(arm["tool_whitelist"])
     assert "hab_apply_graph_mutations" not in arm["tool_whitelist"]
     expected_skills = ["memory-nodes", "2d-slam", "spatial-memory-navigation"]
     assert arm["movement"] == "spatial_memory"
@@ -454,9 +482,25 @@ def test_spatial_memory_prompt_uses_the_research_policy_surface(
     assert "There is no preview/confirmation round trip" in prompt
     assert "replans from the current position after collision" in prompt
     assert "slim reference lines at normalized x/y coordinates" in prompt
-    assert "potentially duplicated or ambiguous objects" in prompt
-    assert "MUST spend one `hab_visual_point_navigate` hop" in prompt
-    assert "target's base is cut by the frame's bottom edge" in prompt
+    skill = (root / "skills/spatial-memory-navigation/SKILL.md").read_text(encoding="utf-8")
+    for text in (prompt, skill):
+        assert "at most one in-place turn and one new observation position" in text
+        assert "MUST call hab_final_approach once" in text
+        assert "point=[x, y] to a single pixel" in text
+        assert "bbox=" not in text
+        assert "at most 0.50 m horizontally" in text
+        assert "On select_latest_view" in text
+        assert "On select_clear_surface, reselect once without moving" in text
+        assert "visually confirmed target" in text
+        assert "final_distance_m <= 1.00 m" in text
+        assert "gap exceeds 1.00 m or is unknown" in text
+        assert "at most one additional approach per target" in text
+        assert "single direct hab_visual_point_navigate move" in text
+        assert "hab_measure_distance" in text
+    assert "post_move_surface" in prompt
+    assert "hab_final_approach(view, point)" in prompt
+    assert "hab_close_session exactly once" in prompt
+    assert "closed=true" in prompt
     assert "memory nodes" in prompt
     for skill_name in arm["required_skill_names"]:
         assert f"`/{skill_name}`" in prompt

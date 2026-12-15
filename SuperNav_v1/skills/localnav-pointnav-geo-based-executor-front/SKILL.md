@@ -5,7 +5,9 @@ description: For the front-only RGB interface with explicit turns. Drive the RGB
 
 # Local Point Navigation (Geo-Based Executor)
 
-One tool does the walking: **`hab_visual_point_navigate(point=[x, y])`**.
+For ordinary travel use **`hab_visual_point_navigate(point=[x, y])`**.
+For a confirmed target follow NM-TERM-001. When available, use
+**`hab_final_approach(view="front", point=[x, y])`**.
 
 You mark a point on the picture you are looking at; the bridge back-projects that
 pixel through the depth channel into a 3D hint, snaps it to the nearest reachable
@@ -31,8 +33,8 @@ immediately — there is no preview/confirm round-trip and no confirm_token.**
   snap is worse than ~0.75 m are rejected) → walk the best reachable candidate with
   the follower, stopping within `goal_radius` (default 0.3 m) of the snapped point.
   Consequences:
-  - Marking the **target object itself** (its body or base) is the reliable final
-    approach: the follower stops at the standoff point facing it.
+  - Marking a visible object gives you a waypoint at a standoff from its surface.
+    Verify the active goal's identity before using the final approach procedure.
   - Marking the **floor past a doorway threshold**, centred in the opening, is the
     reliable way to cross it — the snap puts the goal inside the next room.
   - Marking a wall or doorframe is fine as a proxy — the follower walks to the
@@ -46,8 +48,8 @@ immediately — there is no preview/confirm round-trip and no confirm_token.**
   observation.
 - The camera sits at 1.25 m. Floor closer than about 1.7 m is below the bottom
   edge of the frame — you cannot mark the floor at your own feet or at the base
-  of a target you are already standing next to; for that final approach, mark
-  the target's body instead. Judge distances from the image itself: floor far
+  of a target you are already standing next to. Use the visible target surface for
+  the final approach point. When planning travel, keep in mind that floor far
   away bunches just below the horizon, so near the middle line a small vertical
   difference is several meters on the floor — something far away sits close to
   the horizon line, not at the bottom of the frame.
@@ -70,7 +72,7 @@ latest front RGB observation — never reuse a previous call's point, and never 
 | `no_reachable_point_near_anchor` / `snap_too_far` | nothing near the mark snaps onto the navmesh (beyond a wall, through glass, outside the walkable mesh) | the mark is not walkable from here — pick a visible proxy that is (open floor, doorway threshold) |
 | `path_exceeds_horizon` | the geodesic path to the snap exceeds the horizon | effectively unreachable in this deployment (horizon is practically unbounded); if you passed an explicit small `horizon_m`, drop it or mark an intermediate proxy |
 | `stale_image_ref` / `invalid_image_ref` | the point referred to an old capture | mark a fresh point on the latest front RGB observation |
-| `missing_visual_anchor` / `point_required` / `bbox_not_allowed` | malformed call: this arm takes `point=[x,y]` only | retry with a normalized `point` on the latest view |
+| `missing_visual_anchor` / `point_required` / `bbox_not_allowed` | `hab_visual_point_navigate` requires `point=[x,y]` | retry with a normalized `point` on the latest view |
 
 Every movement result also carries `planned_path_m` (geodesic length of the hop),
 `displacement_m` (how far you actually moved), `steps_executed`,
@@ -87,25 +89,17 @@ landed. Use them to sanity-check the hop before deciding the next one.
    immediately — the returned front RGB observation is the post-move observation.
 4. On `reached_visual_point`, inspect the attached front RGB observation; if the target is
    not actually there, keep going — mark the next point.
-5. Only close the session (`hab_close_session`) at arm's length from the target:
-   near enough to touch it (within ~1 m of its surface). Before any achieved
-   close you MUST take one final approach hop marked on the target's body or
-   base (never the floor well in front of it), even when you believe you are
-   already close enough — the follower stops at a standoff point up to ~0.7 m
-   from the marked surface, so a hop that merely entered the target's room
-   does not count. On the front RGB observation that hop returns, verify: the target's base
-   is cut by the frame's bottom edge — you can no longer see the floor patch it
-   stands on — and its body dominates the view. Seeing it across the room is
-   not arriving, and seeing it clearly with its whole base and floor visible in
-   front of it is not arriving either: repeat the final approach hop. If that
-   hop returns `navigation_blocked` or `self_check_required` with the target
-   directly in front of you, you are already at touch distance — that result
-   completes the final approach; verify the frame test and close. Measured on
-   this benchmark, sessions closed while the target was still 2 m away scored
-   as failures more often than not, and stops 0.3–1 m short of the target
-   failed the strict arrival check too.
-   Close with a not-found report instead if two further hops bring you no closer, or if
-   you are confident the target is not in this space.
+5. Use `post_move_surface` for the horizontal distance from your new position to
+   the originally clicked surface. To check a different visible surface without
+   moving, optionally call `hab_measure_distance(view="front", point=[x,y])` on its interior.
+   Use `horizontal_distance_m` for the gap and `depth_m` for optical depth.
+   For mixed or invalid depth, choose a clear point on the latest view.
+6. Once a target is identified, use NM-TERM-001. When available, call `hab_final_approach(view="front", point=[x, y])` once, even
+   if already close. Set point=[x, y] to a single pixel inside the nearest
+   visible target surface. Normalize from the top left. Avoid edges, supports,
+   floor and occluders. Apply NM-TERM-001 to the result, including its limit of
+   one additional direct move per target. The ordinary hop recovery rules apply
+   only to travel before this final approach.
 
 
 ## Reference

@@ -1,0 +1,4 @@
+- For ordinary movement, use hab_visual_point_navigate(view="front", point=[0.5,0.8]). Select a visible point on the latest front, right, back or left view. Each call moves immediately. Inspect the returned views. post_move_surface measures the original selected surface from the new position when depth is reliable.
+- To check a surface without moving, optionally use hab_measure_distance(view, point). Select an interior point with consistent depth. Use horizontal_distance_m for the horizontal gap and depth_m for optical depth.
+- For a confirmed target, use hab_final_approach(view, point). Choose a single pixel inside the nearest visible target surface. Avoid edges, supports, floor and occluders.
+- Set point=[x, y] with both coordinates normalized to [0, 1] from the top left. Select again from the latest views after any movement or turn.

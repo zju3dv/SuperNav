@@ -19,11 +19,11 @@ license-files = [
 dependencies = ["PyYAML>=6", "Pillow>=10"]
 
 [project.optional-dependencies]
-agents = ["mcp>=1.27,<2", "openai>=1", "python-dotenv>=1", "numpy>=1.24"]
+agents = ["mcp>=1.27,<2", "openai>=1", "python-dotenv>=1", "numpy>=1.24", "scipy>=1.11"]
 evaluation = ["numpy>=1.24", "matplotlib>=3.7", "httpx>=0.27", "jsonschema>=4"]
 ai2thor = ["ai2thor==5.0.0", "numpy>=1.24,<2", "mcp>=1.27,<2"]
 viewer = ["rerun-sdk", "numpy>=1.24"]
-test = ["pytest>=8", "numpy>=1.24", "mcp>=1.27,<2", "openai>=1", "python-dotenv>=1", "setuptools>=77", "wheel", "jsonschema>=4"]
+test = ["pytest>=8", "numpy>=1.24", "scipy>=1.11", "mcp>=1.27,<2", "openai>=1", "python-dotenv>=1", "setuptools>=77", "wheel", "jsonschema>=4"]
 
 [project.scripts]
 supernav = "supernav.cli:main"
@@ -63,8 +63,8 @@ namespaces = false
 "share/supernav/configs/experiments" = ["configs/experiments/habitat-geo-based-executor.json", "configs/experiments/habitat-learned-executor.json", "configs/experiments/ai2thor-primitive.json"]
 "share/supernav/." = ["LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", "README.zh-CN.md"]
 "share/supernav/configs/benchmarks/global_task" = ["configs/benchmarks/global_task/README.md", "configs/benchmarks/global_task/README.zh-CN.md"]
-"share/supernav/configs/benchmarks/global_task/prompts" = ["configs/benchmarks/global_task/prompts/common.md", "configs/benchmarks/global_task/prompts/common_localnav.md", "configs/benchmarks/global_task/prompts/end.md", "configs/benchmarks/global_task/prompts/movement_localnav.md"]
-"share/supernav/configs/benchmarks/main/prompts" = ["configs/benchmarks/main/prompts/common.md", "configs/benchmarks/main/prompts/default_context.md", "configs/benchmarks/main/prompts/depth_tools.md", "configs/benchmarks/main/prompts/end.md", "configs/benchmarks/main/prompts/movement_oracle.md", "configs/benchmarks/main/prompts/movement_primitive.md", "configs/benchmarks/main/prompts/movement_visual_combined.md", "configs/benchmarks/main/prompts/movement_visual_ground_preview.md", "configs/benchmarks/main/prompts/movement_visual_ground_preview_locate.md", "configs/benchmarks/main/prompts/movement_visual_overlay.md", "configs/benchmarks/main/prompts/movement_visual_point.md", "configs/benchmarks/main/prompts/safety_tools.md", "configs/benchmarks/main/prompts/visual_nav_context.md"]
+"share/supernav/configs/benchmarks/global_task/prompts" = ["configs/benchmarks/global_task/prompts/common_visual_point.md", "configs/benchmarks/global_task/prompts/common.md", "configs/benchmarks/global_task/prompts/common_localnav.md", "configs/benchmarks/global_task/prompts/end.md", "configs/benchmarks/global_task/prompts/movement_localnav.md"]
+"share/supernav/configs/benchmarks/main/prompts" = ["configs/benchmarks/main/prompts/movement_geo_based_executor.md", "configs/benchmarks/main/prompts/end_geo_based_executor.md", "configs/benchmarks/main/prompts/common.md", "configs/benchmarks/main/prompts/default_context.md", "configs/benchmarks/main/prompts/depth_tools.md", "configs/benchmarks/main/prompts/end.md", "configs/benchmarks/main/prompts/movement_oracle.md", "configs/benchmarks/main/prompts/movement_primitive.md", "configs/benchmarks/main/prompts/movement_visual_combined.md", "configs/benchmarks/main/prompts/movement_visual_ground_preview.md", "configs/benchmarks/main/prompts/movement_visual_ground_preview_locate.md", "configs/benchmarks/main/prompts/movement_visual_overlay.md", "configs/benchmarks/main/prompts/movement_visual_point.md", "configs/benchmarks/main/prompts/safety_tools.md", "configs/benchmarks/main/prompts/visual_nav_context.md"]
 "share/supernav/configs/benchmarks/multi_global_task" = ["configs/benchmarks/multi_global_task/README.md", "configs/benchmarks/multi_global_task/README.zh-CN.md"]
 "share/supernav/configs/benchmarks/multi_global_task/prompts" = ["configs/benchmarks/multi_global_task/prompts/common_localnav.md", "configs/benchmarks/multi_global_task/prompts/common_visual_point.md", "configs/benchmarks/multi_global_task/prompts/end.md", "configs/benchmarks/multi_global_task/prompts/movement_localnav.md", "configs/benchmarks/multi_global_task/prompts/movement_visual_point.md"]
 "share/supernav/configs/benchmarks/objectnav_hm3d/prompts" = ["configs/benchmarks/objectnav_hm3d/prompts/common.md", "configs/benchmarks/objectnav_hm3d/prompts/common_localnav.md", "configs/benchmarks/objectnav_hm3d/prompts/end.md", "configs/benchmarks/objectnav_hm3d/prompts/movement_localnav.md"]

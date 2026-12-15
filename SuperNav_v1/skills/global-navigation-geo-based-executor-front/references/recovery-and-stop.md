@@ -1,6 +1,9 @@
 # Recovery and Stop Rules
 
-Read this file completely at the first stall and before any blocked close.
+Read this file at the first stall and before any blocked close. The exploration
+audit below covers an unsuccessful search. Once the target has been identified,
+use NM-TERM-001 to evaluate the final approach and report any residual gap.
+Apply the limits on verification and movement across all revisits.
 
 ## Bounded Recovery
 
@@ -14,10 +17,10 @@ Read this file completely at the first stall and before any blocked close.
   uninspected room. Empty frontier only means no observed-but-unentered opening is
   noted; leave a terminal room and inspect the nearest multi-opening corridor and all
   image edges.
-- **NM-TERM-012 — Standoff recovery before rejection.** If a hop result leaves the
-  target wall or feature filling the view, too close or too oblique to verify, first
-  regain a readable standoff with one bounded point move — for example turning toward a retreat route, then marking a visible floor point — then inspect again. Never judge, reject, or close
-  on a feature from an unreadable close-up; an unverified near miss is not a mismatch.
+- **NM-TERM-012 — Close views.** Retain attributes verified in earlier views
+  of the same instance even if the current image crops the target. For a specific
+  ambiguity, use the remaining observation allowance under NM-TERM-001.
+  Never back away to recover the framing.
 
 ## Pre-close Audit
 

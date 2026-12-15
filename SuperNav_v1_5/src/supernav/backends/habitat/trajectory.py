@@ -23,6 +23,7 @@ _MOVING_TOOLS = frozenset(
         "visual_local_navigate",
         "visual_ground_preview",
         "visual_overlay_navigate",
+        "final_approach",
         "visual_point_navigate",
         "oracle_local_navigate",
         "reset_agent_pose",

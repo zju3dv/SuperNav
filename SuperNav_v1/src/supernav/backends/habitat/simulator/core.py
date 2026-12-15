@@ -30,6 +30,8 @@ _VIEWER_ACTIONS: frozenset = frozenset({
 
 
 _NAVIGATION_MODULES = {
+    "final_approach": "supernav.methods.navigation.oracle_local_nav.final_approach",
+    "measure_distance": "supernav.methods.navigation.oracle_local_nav.surface_distance",
     "navigate_with_localnav": "supernav.methods.localnav.navigation",
     "preload_localnav": "supernav.methods.localnav.navigation",
     **{action: "supernav.methods.navigation.oracle_local_nav" for action in (

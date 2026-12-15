@@ -22,6 +22,7 @@ _MOTION_TOOLS = {
     "navigate",
     "visual_local_navigate",
     "visual_overlay_navigate",
+    "final_approach",
     "visual_point_navigate",
     "oracle_local_navigate",
 }

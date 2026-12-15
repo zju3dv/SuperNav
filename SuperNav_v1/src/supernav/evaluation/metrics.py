@@ -38,6 +38,7 @@ def compute_metrics(
                 "hab_navigate_wam",
                 "hab_visual_overlay_navigate",
                 "hab_visual_local_navigate",
+                "hab_final_approach",
                 "hab_oracle_local_navigate",
             }:
                 nav_legs += 1

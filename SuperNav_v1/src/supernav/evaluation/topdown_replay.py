@@ -26,6 +26,7 @@ MOTION_TOOLS = frozenset(
         "hab_visual_local_navigate",
         "hab_visual_ground_preview",
         "hab_visual_overlay_navigate",
+        "hab_final_approach",
         "hab_visual_point_navigate",
         "hab_oracle_local_navigate",
         "hab_navigate_wam",

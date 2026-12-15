@@ -15,7 +15,7 @@
   * Choose `view` by which panorama image visibly contains the target/proxy. If the target is visible in the front image, use `view="front"` even when it appears on the right or left side of that front image.
   * Coordinates are normalized image coordinates: x/y `0.0` is left/top, `1.0` is right/bottom.
   * The four panorama images include slim reference lines at normalized x/y coordinates `1/3` and `2/3`; use them only as visual guides for estimating `point=[x,y]`.
-  * Use point only. Do not pass bbox in this arm.
+  * Use only a point for `hab_visual_point_navigate`. Its `post_move_surface` measures the remaining horizontal distance to the original point when depth is reliable.
   * The call moves immediately when the selected point is reachable. There is no preview/confirmation round trip and no `confirm_token` for this tool in this experiment. Inspect returned `overlay_image`, `selected_anchor`, `panorama_images`, and `2d_slam_map` after it returns.
   * Prefer omitting `max_steps` so the backend can use its normal bounded-hop budget. If you need to pass `max_steps` explicitly, pass a value larger than 40, such as `max_steps=50`. Do not pass small values; turn-only primitive actions can consume the budget and produce near-zero translation.
   * For visible objects, click one precise point on the object's near/lower visible edge or the reachable floor immediately in front of it.
@@ -24,9 +24,12 @@
   * Do not click pale, blank, or featureless walls. Select points that correspond to reachable floor, a doorway threshold, an object base, or another visual anchor likely to move the agent usefully.
   * Direction labels are relative to the current capture only. They expire after every movement, turn, or new panorama capture.
 
+- `hab_measure_distance(view, point)` optionally measures a point inside a visible surface without moving. Use `horizontal_distance_m` for the ground-plane gap and `depth_m` for optical depth.
+- `hab_final_approach(view, point)` uses a single normalized point inside the confirmed target's nearest visible surface. Follow the arrival rules below.
+
 Decision rules:
 - Use memory-node tools to identify semantic candidate nodes, then use the current SLAM map to choose the next off-screen memory node or generated `slam_area_<N>` geometry target.
 - Prefer `hab_navigate_to_memory_node_occ` when the intended waypoint is a known memory node outside the current RGB view, or a listed `slam_area_<N>` target for an unmarked area, and the SLAM map is current.
-- Prefer `hab_visual_point_navigate` when the immediate target is visible in RGB, when the SLAM map is not current, or when local geometry needs a small adjustment before a node route.
+- Prefer `hab_visual_point_navigate` for travel to a visible waypoint, when the SLAM map is not current, or when local geometry needs a small adjustment before a node route.
 - After every movement result, first inspect `panorama_images`, `2d_slam_map`, and any memory-node overlay. For memory-node navigation, explicitly check where the agent pose lands on the SLAM map relative to the intended memory-node label; the navigation result may be inaccurate. Do not reuse old `view`, `image_ref`, `point`, or `node_id` route assumptions without checking the fresh state.
 - Do not call `hab_navigate_to_memory_node`, `hab_visual_local_navigate`, `hab_visual_overlay_navigate`, `hab_visual_ground_preview`, or `hab_navigate_wam` in this arm.

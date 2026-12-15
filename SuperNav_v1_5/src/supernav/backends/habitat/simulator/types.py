@@ -41,6 +41,8 @@ SUPPORTED_ACTIONS = (
     "close_session",
     "get_panorama",
     "analyze_depth",
+    "final_approach",
+    "measure_distance",
     "query_depth",
     "depth_grid",
     "side_depth_grid",

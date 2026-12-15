@@ -95,3 +95,18 @@ When a live red-arrow pose exists and it disagrees with an RGB-only or
 memory-node-description-based location guess, do not jump to the RGB-matched memory
 node. Keep the SLAM pose as the current map origin and treat the semantic match
 as uncertain until direct movement or observation resolves it.
+
+## Identify the target across views
+
+- Combine live RGB observations of the same object across turns and moves. Track it by nearby landmarks and its position relative to them. Keep confirmed attributes when cropped or occluded. Reopen identification only on concrete contradictory evidence.
+- When a single visible candidate matches the requested class, location and visible features, use consistent memory evidence for hidden details. Do not claim you saw an inferred detail. If multiple objects fit, distinguish them using the requested features. Never merge evidence from different objects.
+- Inspect the available views first. If a specific unresolved detail would change your choice, allow at most one in-place turn and one new observation position per candidate. Choose a sightline that can resolve that detail. Keep this limit across turns and revisits. Never return to a previous viewpoint for the same check. If still ambiguous, investigate another candidate or report uncertainty.
+
+## Final approach
+
+As soon as the target is identified and a surface is visible, you MUST call hab_final_approach once, even within ~1 m. Choose the latest view (front, right, back or left) and set point=[x, y] to a single pixel inside the nearest visible surface of the target itself. Normalize both coordinates to [0, 1] from the top left. Avoid edges, supports, floor and occluders. Use hab_visual_point_navigate for ordinary travel.
+- On reached (within_threshold, at most 0.50 m horizontally), mark the confirmed target reached immediately. On select_latest_view, choose a view from the latest panorama. On select_clear_surface, reselect once without moving.
+- Treat blocked, closest_reachable and no_reachable_approach as motion feedback. The last status means no eligible reachable position was found and zero steps were taken. For a visually confirmed target, accept a blocked approach with final_distance_m <= 1.00 m to the selected target surface. Report the actual gap. Never retreat for a better view or repeat a completed approach.
+- If the gap exceeds 1.00 m or is unknown, also accept arrival when live views clearly show you are directly beside the confirmed target's fixture or support and no closer position is accessible. Memory alone cannot establish arrival.
+- If still short by more than 1.00 m and a distinct accessible route is visible, allow at most one additional approach per target. Use a single direct hab_visual_point_navigate move toward a closer accessible point, then check the target surface from the resulting view with hab_measure_distance if needed. Apply the same arrival criteria and stop. Never return to a previous viewpoint.
+- Mark each accepted target in order. Close with outcome="achieved" once all requested targets are accepted. Use outcome="blocked" if identity remains uncertain or arrival cannot be established. Include the visual evidence and any residual gap.

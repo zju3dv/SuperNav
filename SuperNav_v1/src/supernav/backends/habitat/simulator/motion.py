@@ -1226,7 +1226,11 @@ class HabitatAdapterNavigationMixin:
                     break
 
                 try:
-                    next_action = follower.next_action_along(goal)
+                    check_surface = payload.get("_surface_reached")
+                    if callable(check_surface) and check_surface(self._current_position(session)):
+                        next_action = None
+                    else:
+                        next_action = follower.next_action_along(goal)
                 except Exception as exc:  # noqa: BLE001
                     # The burst has already moved and recorded those actions.
                     # Return that evidence and its latest observation so callers

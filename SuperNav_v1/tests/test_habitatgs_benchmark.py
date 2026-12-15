@@ -231,6 +231,40 @@ def test_prepared_runtime_tools_skills_and_private_prompt(
         required = [f"global-navigation-{executor}", local_skill]
     for name in required:
         assert (project / "skills" / name / "SKILL.md").is_file(), name
+    if executor == "geo-based-executor":
+        assert {"hab_measure_distance", "hab_final_approach"} <= set(tools)
+        assert "post_move_surface" in prompt
+        assert "hab_final_approach(view, point)" in prompt
+        skill = (project / "skills/global-navigation-geo-based-executor/SKILL.md").read_text()
+        local = (project / "skills" / local_skill / "SKILL.md").read_text()
+        for text in (prompt, skill, local):
+            assert "point=[x, y]" in text and "a single pixel inside" in text
+            assert "bbox=" not in text
+        for text in (prompt, skill):
+            assert "at most one in-place turn and one new observation position" in text
+            assert "MUST call hab_final_approach once" in text
+            assert "On select_latest_view" in text
+            assert "On select_clear_surface, reselect once without moving" in text
+            assert "at most 0.50 m horizontally" in text
+            assert "final_distance_m <= 1.00 m" in text
+            assert "gap exceeds 1.00 m or is unknown" in text
+            assert "at most one additional approach per target" in text
+            assert "single direct hab_visual_point_navigate move" in text
+            assert "hab_measure_distance" in text
+            assert "hab_close_session exactly once" in text and "closed=true" in text
+    else:
+        assert {"hab_measure_distance", "hab_final_approach"}.isdisjoint(tools)
+        assert "hab_final_approach" not in prompt
+
+
+def test_final_approach_requires_one_normalized_point():
+    from supernav.methods.navigation.tools.navigation_oracle import FinalApproachTool
+
+    schema = FinalApproachTool.metadata.parameters_schema
+    assert set(schema["required"]) == set(schema["properties"]) == {"view", "point"}
+    point = schema["properties"]["point"]
+    assert point["minItems"] == point["maxItems"] == 2
+    assert point["items"] == {"type": "number", "minimum": 0, "maximum": 1}
 
 
 @pytest.mark.parametrize("override", [

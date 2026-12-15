@@ -252,12 +252,19 @@ def build_prompt(
         )
         .rstrip()
     )
+    final_approach = movement == "visual_point" and "hab_final_approach" in (
+        arm_cfg.get("tool_whitelist") or ()
+    )
     move = _read_template(
         prompts_dir,
-        f"movement_{movement}.md",
+        "movement_geo_based_executor.md" if final_approach else f"movement_{movement}.md",
         fallback_dir=fallback_prompts_dir,
     )
-    end = _read_template(prompts_dir, "end.md", fallback_dir=fallback_prompts_dir)
+    end = _read_template(
+        prompts_dir,
+        "end_geo_based_executor.md" if final_approach else "end.md",
+        fallback_dir=fallback_prompts_dir,
+    )
     return (
         common
         + "\n"

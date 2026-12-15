@@ -310,6 +310,14 @@ class HabitatAdapterApiMixin:
                         "clearance_threshold": "float (optional, default 0.5) — min distance in meters to consider clear",
                     },
                 },
+                "final_approach": {
+                    "session_required": True,
+                    "payload": {"image_ref": "latest RGB view ID", "point": "normalized [x, y]", "output_dir": "str"},
+                },
+                "measure_distance": {
+                    "session_required": True,
+                    "payload": {"image_ref": "latest RGB view ID", "point": "normalized [x, y]"},
+                },
                 "query_depth": {
                     "session_required": True,
                     "payload": {

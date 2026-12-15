@@ -49,6 +49,44 @@ class DepthAnalyzeTool:
 # ---------------------------------------------------------------------------
 
 
+class MeasureDistanceTool:
+    metadata = ToolMetadata(
+        name="measure_distance",
+        category=ToolCategory.PERCEPTION,
+        description=(
+            "Measure the visible surface under one pixel in a latest RGB view without moving. "
+            "Select the interior of the target. horizontal_distance_m is the ground-plane "
+            "distance from the agent center to that surface. depth_m is optical depth. "
+            "The tool cannot identify the object."
+        ),
+        parameters_schema={
+            "type": "object",
+            "properties": {
+                "view": {"type": "string", "enum": ["front", "right", "back", "left"]},
+                "point": {
+                    "type": "array",
+                    "items": {"type": "number", "minimum": 0, "maximum": 1},
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "description": "Normalized [x, y] from the top left of the selected RGB view.",
+                },
+            },
+            "required": ["view", "point"],
+        },
+        permission=PermissionLevel.READ_ONLY,
+    )
+
+    def execute(self, args: Dict[str, Any], ctx: ToolContext) -> ToolResult:
+        if not args.get("image_ref") or args.get("_view_resolution_error"):
+            return ToolResult(ok=False, body={}, error="Select a view from the latest panorama.")
+        payload = {"image_ref": args["image_ref"], "point": args.get("point")}
+        try:
+            result = ctx.bridge.call("measure_distance", payload)
+        except Exception as exc:
+            return ToolResult(ok=False, body={}, error=str(exc))
+        return ToolResult(ok=True, body=result)
+
+
 class QueryDepthTool:
     """Query precise depth at points or a pixel bounding box."""
 
@@ -212,6 +250,7 @@ class SideDepthGridTool:
 # ---------------------------------------------------------------------------
 
 ToolRegistry.register(DepthAnalyzeTool())
+ToolRegistry.register(MeasureDistanceTool())
 ToolRegistry.register(QueryDepthTool())
 ToolRegistry.register(DepthGridTool())
 ToolRegistry.register(SideDepthGridTool())
@@ -219,6 +258,7 @@ ToolRegistry.register(SideDepthGridTool())
 
 __all__ = [
     "DepthAnalyzeTool",
+    "MeasureDistanceTool",
     "QueryDepthTool",
     "DepthGridTool",
     "SideDepthGridTool",

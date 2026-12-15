@@ -43,10 +43,9 @@ Read these from the same run-local skill bundle; never substitute a user-level c
 ## Mark Gate
 
 - **MG-MARK-001 — Evidence bar.** MUST mark only when the active goal meets the
-  NM-TERM-001 standard: the latest surround shows the complete target, its
-  distinguishing attributes, required relations, and matching context at
-  human-verifiable distance, with the agent already at the floor in front of it.
-  Seeing the target across a room is not markable; hop close first.
+  NM-TERM-001 standard. Use visual evidence of the same instance across views
+  together with its final approach result. Apply the verification and additional
+  movement limits separately to each goal.
 - **MG-MARK-002 — Reconcile before marking.** MUST call
   `hab_nav_goals(action="status")` in the same decision as the intended mark, confirm
   the target index is still pending and its description matches the current visual
@@ -64,10 +63,10 @@ or bounded recovery failure. The ledger and approach heuristics are agent eviden
 the public benchmark computes success independently from the recorded trajectory.
 
 - **MG-TERM-001 — Achieved.** MUST close achieved only when a fresh
-  `hab_nav_goals(action="status")` shows every goal found and the latest surround still
-  shows the final goal at NM-TERM-001 standard. Then close exactly once with
+  `hab_nav_goals(action="status")` shows every goal found and the final goal
+  meets NM-TERM-001. Then close exactly once with
   `hab_close_session(outcome="achieved")`.
 - **MG-TERM-002 — Blocked.** If any goal stays pending after the bounded recovery gate
   (read `global-navigation-geo-based-executor/references/recovery-and-stop.md` first), MUST close
-  blocked instead of marking speculatively or closing achieved with goals pending. A
-  blocked close still requires the recovery reference's audit with every clause true.
+  blocked and report the remaining goals. Use the exploration audit for an
+  unsuccessful search and the NM-TERM-001 evidence for an unreachable goal.

@@ -521,6 +521,45 @@ class VisualGroundPreviewTool:
         return ToolResult(ok=True, body=body)
 
 
+class FinalApproachTool:
+    metadata = ToolMetadata(
+        name="final_approach",
+        category=ToolCategory.NAVIGATION,
+        description=(
+            "Move to a verified object's visible surface. Set point=[x, y] normalized "
+            "from the top left inside its nearest visible face in the latest view. "
+            "Avoid edges, occluders, floor and supports. "
+            "Stops within 0.50 m horizontally or reports the remaining gap. "
+            "Only reached confirms the distance threshold."
+        ),
+        parameters_schema={
+            "type": "object",
+            "properties": {
+                "view": {"type": "string", "enum": ["front", "right", "back", "left"]},
+                "point": {
+                    "type": "array", "items": {"type": "number", "minimum": 0, "maximum": 1},
+                    "minItems": 2, "maxItems": 2,
+                    "description": "Normalized [x, y] from the top left.",
+                },
+            },
+            "required": ["view", "point"],
+        },
+        allowed_nav_modes={"navmesh"},
+        permission=PermissionLevel.MUTATING,
+        requires_session=True,
+    )
+
+    def execute(self, args: Dict[str, Any], ctx: ToolContext) -> ToolResult:
+        if not args.get("image_ref"):
+            return ToolResult(ok=False, body={}, error="Select a current view.")
+        payload = {"image_ref": args["image_ref"], "point": args.get("point"), "output_dir": ctx.output_dir}
+        try:
+            response = ctx.bridge.call("final_approach", payload)
+        except Exception as exc:
+            return ToolResult(ok=False, body={}, error=str(exc))
+        return ToolResult(ok=True, body=response.get("result", response))
+
+
 class VisualPointNavigateTool:
     metadata = ToolMetadata(
         name="visual_point_navigate",
@@ -785,6 +824,7 @@ class OracleLocalMapTool:
 ToolRegistry.register(VisualLocalNavigateTool())
 ToolRegistry.register(VisualGroundPreviewTool())
 ToolRegistry.register(VisualOverlayNavigateTool())
+ToolRegistry.register(FinalApproachTool())
 ToolRegistry.register(VisualPointNavigateTool())
 
 if os.environ.get("HAB_ENABLE_ORACLE_LOCAL_NAV", "0") == "1":
@@ -796,5 +836,6 @@ __all__ = [
     "VisualGroundPreviewTool",
     "VisualLocalNavigateTool",
     "VisualOverlayNavigateTool",
+    "FinalApproachTool",
     "VisualPointNavigateTool",
 ]
