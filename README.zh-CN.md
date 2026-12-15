@@ -15,6 +15,12 @@
 | 重点 | 面向智能体导航的结构化空间记忆 | 通用智能体导航框架 |
 | 了解更多 | [代码与使用](SuperNav_v1_5/README.zh-CN.md) · [项目主页](https://zju3dv.github.io/SuperNav-1.5/) | [代码与使用](SuperNav_v1/README.zh-CN.md) · [项目主页](https://zju3dv.github.io/SuperNav/) |
 
+## 📰 最新动态
+
+- **[2026-12-15] 🔧 [重要修复 · 目标靠近与到达判定](https://github.com/zju3dv/SuperNav/commit/a84ae56c7039a94d367dcf92f607d5970a39807b)**
+
+  修复了智能体可能在距离目标过远时提前停止，或在目标附近反复靠近、后退的问题。**SuperNav v1 Geo-Based Executor** 和 **SuperNav v1.5 空间记忆导航** 现已支持基于深度的单点测距与自动靠近。建议在运行实验前更新至最新版本。
+
 <div align="center">
 
 <h2>🧭 SuperNav-1.5: Structured Spatial Memory For Agentic Navigation Systems</h2>

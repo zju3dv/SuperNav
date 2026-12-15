@@ -15,6 +15,12 @@ This repository collects the SuperNav series. From navigation agent harness (v1)
 | Focus | Structured spatial memory for agentic navigation | A General agentic navigation framework for navigation |
 | Explore | [Code and usage](SuperNav_v1_5/README.md) · [Project](https://zju3dv.github.io/SuperNav-1.5/)| [Code and usage](SuperNav_v1/README.md) · [Project](https://zju3dv.github.io/SuperNav/)|
 
+## 📰 News
+
+- **[2026-12-15] 🔧 [Important Bug Fix — Target Approach and Arrival Verification](https://github.com/zju3dv/SuperNav/commit/a84ae56c7039a94d367dcf92f607d5970a39807b)**
+
+  Fixed an issue that could cause agents to stop too far from a target or repeatedly approach it and back away. **SuperNav v1 Geo-Based Executor** and **SuperNav v1.5 Spatial Memory Navigation** now support depth-based distance measurement and automatic final approach from a single selected point. We recommend updating before running experiments.
+
 <div align="center">
 
 <h2>🧭 SuperNav-1.5: Structured Spatial Memory for Agentic Navigation Systems</h2>
