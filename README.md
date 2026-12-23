@@ -100,7 +100,7 @@ ledger is disabled.
 <p>
   <sup>1</sup> Zhejiang University &nbsp;·&nbsp;
   <sup>2</sup> Shenzhen University &nbsp;·&nbsp;
-  <sup>3</sup> <a href="https://logicorigin.com/">Logic Origin</a><br>
+  <sup>3</sup> <a href="https://logicorigin.com/">LogicOrigin</a><br>
   <sup>†</sup> Corresponding author
 </p>
 
